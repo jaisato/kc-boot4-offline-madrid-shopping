@@ -32,7 +32,16 @@ public class LoadShopImageInteractor {
         _manager.getShopImage(urlString: urlString, completion: { (image: UIImage) in
             assert(Thread.current === Thread.main)
             
-            shopImage.data = UIImageJPEGRepresentation(image, 1) as NSData?
+            // UIImageJPEGRepresentation returns nil when it cannot encode the
+            // image (no data, or a bitmap format it does not support). That
+            // nil went straight into ShopImage.data, which the model requires,
+            // and the next saveContext failed validation and ended in
+            // fatalError. Keep the placeholder already stored and report a
+            // failed download, which the caller counts like any other.
+            guard let data = UIImageJPEGRepresentation(image, 1) as NSData? else {
+                return onError(ShopAPIError.downloadError("Error encoding shop image"))
+            }
+            shopImage.data = data
             completion(shopImage)
             
         }) { (error: Error) in
