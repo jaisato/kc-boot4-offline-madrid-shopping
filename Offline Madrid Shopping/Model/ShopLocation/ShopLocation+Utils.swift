@@ -37,10 +37,19 @@ extension ShopLocation {
         return value
     }
     
-    /// False when the shop came without usable coordinates (both left at 0):
-    /// there is no shop of Madrid at 0, 0, in the Gulf of Guinea.
+    /// False when the shop came without usable coordinates: 0 is what init
+    /// leaves for a missing, malformed or out of range value, and no shop of
+    /// Madrid sits on the equator or on the Greenwich meridian.
+    ///
+    /// Both have to be known, not just one. Each coordinate falls back to 0 on
+    /// its own, so a shop with a good "gps_lat" and a broken "gps_lon" (empty,
+    /// or "-3,70" with a decimal comma, which the filter turns into an out of
+    /// range -370) passed the old "either is not 0" test: its pin went to
+    /// 40.4, 0, in the province of Castellón some 300 km east of Madrid,
+    /// showAnnotations zoomed the map out to fit it, and a static map of that
+    /// spot was downloaded as the shop's.
     var hasKnownCoordinates: Bool {
-        return latitude != 0 || longitude != 0
+        return latitude != 0 && longitude != 0
     }
     
     func locationImage() -> UIImage? {
